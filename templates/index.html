@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="en" color-scheme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0c14">
+  <meta name="description" content="Real-time gold market sentiment based on FOMC decisions">
+  <title>Gold Sentiment — FOMC Tracker</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ══════════════════════════════════════════════════════════════════
+       LAYER ORDER
+    ══════════════════════════════════════════════════════════════════ */
+    @layer reset, tokens, layout, components, utilities;
+
+    /* ══════════════════════════════════════════════════════════════════
+       TOKENS
+    ══════════════════════════════════════════════════════════════════ */
+    @layer tokens {
+      /* Typed custom properties */
+      @property --gauge-angle {
+        syntax: "<angle>";
+        inherits: false;
+        initial-value: 0deg;
+      }
+
+      :root {
+        /* Surfaces */
+        --bg:           oklch(10% .015 265);
+        --surface-1:    oklch(14% .018 265);
+        --surface-2:    oklch(18% .020 265);
+        --surface-3:    oklch(22% .022 265);
+        --border:       oklch(28% .020 265);
+        --border-faint: oklch(20% .015 265);
+
+        /* Brand */
+        --gold:      oklch(84% .19 88);
+        --gold-dim:  oklch(70% .15 88);
+        --gold-glow: oklch(84% .19 88 / .18);
+
+        /* Semantic */
+        --bull:       oklch(72% .19 150);
+        --bull-dim:   oklch(58% .14 150);
+        --bull-bg:    oklch(72% .19 150 / .12);
+        --bear:       oklch(60% .24 25);
+        --bear-dim:   oklch(48% .18 25);
+        --bear-bg:    oklch(60% .24 25 / .12);
+        --neutral-c:  oklch(72% .10 220);
+        --neutral-bg: oklch(72% .10 220 / .12);
+
+        /* Text */
+        --text-1: oklch(96% .005 265);
+        --text-2: oklch(72% .010 265);
+        --text-3: oklch(52% .012 265);
+
+        /* Type scale */
+        --text-xs:  clamp(.70rem, .68rem + .1vw, .75rem);
+        --text-sm:  clamp(.80rem, .78rem + .1vw, .875rem);
+        --text-md:  clamp(.875rem, .85rem + .12vw, 1rem);
+        --text-lg:  clamp(1rem, .95rem + .25vw, 1.25rem);
+        --text-xl:  clamp(1.25rem, 1.1rem + .75vw, 1.75rem);
+        --text-2xl: clamp(1.75rem, 1.5rem + 1.25vw, 2.5rem);
+        --text-3xl: clamp(2.25rem, 1.8rem + 2.25vw, 3.5rem);
+
+        /* Space */
+        --space-1: clamp(.25rem,  .5vw,  .5rem);
+        --space-2: clamp(.5rem,   1vw,   1rem);
+        --space-3: clamp(.75rem,  1.5vw, 1.5rem);
+        --space-4: clamp(1rem,    2vw,   2rem);
+        --space-5: clamp(1.5rem,  3vw,   3rem);
+        --space-6: clamp(2rem,    4vw,   4rem);
+
+        /* Radius */
+        --radius-sm: .5rem;
+        --radius-md: .875rem;
+        --radius-lg: 1.25rem;
+        --radius-xl: 1.75rem;
+
+        /* Motion */
+        --ease-spring: cubic-bezier(.34,1.56,.64,1);
+        --ease-out:    cubic-bezier(.16,1,.3,1);
+        --dur-fast: 180ms;
+        --dur-mid:  300ms;
+        --dur-slow: 500ms;
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       RESET
+    ══════════════════════════════════════════════════════════════════ */
+    @layer reset {
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      html {
+        scrollbar-gutter: stable;
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: none;
+      }
+
+      body {
+        font-family: "Inter", system-ui, sans-serif;
+        font-size: var(--text-md);
+        line-height: 1.6;
+        background: var(--bg);
+        color: var(--text-1);
+        min-block-size: 100dvh;
+        overflow-x: hidden;
+      }
+
+      img, svg { display: block; max-inline-size: 100%; }
+      button { font: inherit; cursor: pointer; border: none; background: none; }
+      a { color: inherit; text-decoration: none; }
+      ul, ol { list-style: none; }
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       LAYOUT
+    ══════════════════════════════════════════════════════════════════ */
+    @layer layout {
+      .site-header {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 100;
+        background: oklch(10% .015 265 / .88);
+        backdrop-filter: blur(16px) saturate(160%);
+        border-block-end: 1px solid var(--border-faint);
+        padding-block: var(--space-2);
+        padding-inline: var(--space-4);
+
+        & .header-inner {
+          max-inline-size: 1280px;
+          margin-inline: auto;
+          display: flex;
+          align-items: center;
+          gap: var(--space-3);
+          flex-wrap: wrap;
+        }
+      }
+
+      .site-main {
+        max-inline-size: 1280px;
+        margin-inline: auto;
+        padding-inline: var(--space-4);
+        padding-block-end: var(--space-6);
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: var(--space-4);
+        padding-block: var(--space-5);
+
+        @media (max-width: 900px) {
+          grid-template-columns: 1fr 1fr;
+          & .hero-gauge { order: -1; grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 540px) {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .stats-bar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--space-3);
+        padding-block-end: var(--space-5);
+
+        @media (max-width: 800px) { grid-template-columns: repeat(2, 1fr); }
+        @media (max-width: 420px) { grid-template-columns: 1fr; }
+      }
+
+      .content-section {
+        content-visibility: auto;
+        contain-intrinsic-size: 0 600px;
+        padding-block-end: var(--space-6);
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       COMPONENTS
+    ══════════════════════════════════════════════════════════════════ */
+    @layer components {
+
+      /* ── Logo ── */
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+
+        & .logo-icon {
+          inline-size: 2rem;
+          block-size: 2rem;
+          background: radial-gradient(circle at 35% 35%, var(--gold), var(--gold-dim));
+          border-radius: 50%;
+          box-shadow: 0 0 0 3px var(--gold-glow);
+          flex-shrink: 0;
+        }
+
+        & .logo-name {
+          font-size: var(--text-lg);
+          font-weight: 700;
+          letter-spacing: -.025em;
+          & span { color: var(--gold); }
+        }
+
+        & .logo-sub {
+          font-size: var(--text-xs);
+          color: var(--text-3);
+          letter-spacing: .08em;
+          text-transform: uppercase;
+        }
+      }
+
+      /* ── Header nav ── */
+      .header-nav {
+        margin-inline-start: auto;
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+
+      .year-tabs {
+        display: flex;
+        gap: 2px;
+        background: var(--surface-1);
+        border-radius: var(--radius-md);
+        padding: 3px;
+        border: 1px solid var(--border-faint);
+
+        & button {
+          padding: .3em .9em;
+          border-radius: calc(var(--radius-md) - 2px);
+          font-size: var(--text-sm);
+          font-weight: 500;
+          color: var(--text-3);
+          transition: background var(--dur-fast) var(--ease-out),
+                      color var(--dur-fast) var(--ease-out);
+
+          &[aria-pressed="true"] {
+            background: var(--surface-3);
+            color: var(--text-1);
+          }
+
+          &:hover:not([aria-pressed="true"]) { color: var(--text-2); }
+          &:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        }
+      }
+
+      .refresh-btn {
+        display: flex;
+        align-items: center;
+        gap: .4em;
+        padding: .4em .9em;
+        border-radius: var(--radius-md);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--text-2);
+        border: 1px solid var(--border);
+        background: var(--surface-1);
+        transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+
+        & svg { transition: transform var(--dur-slow) var(--ease-out); }
+
+        &:hover { background: var(--surface-2); color: var(--text-1); border-color: var(--border); }
+        &:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        &.spinning svg { transform: rotate(360deg); }
+      }
+
+      /* ── Live dot ── */
+      .live-badge {
+        display: flex;
+        align-items: center;
+        gap: .4em;
+        font-size: var(--text-xs);
+        color: var(--text-3);
+        letter-spacing: .05em;
+        text-transform: uppercase;
+
+        & .dot {
+          inline-size: 7px;
+          block-size: 7px;
+          border-radius: 50%;
+          background: var(--bull);
+          box-shadow: 0 0 6px var(--bull);
+          animation: pulse 2.4s ease-in-out infinite;
+        }
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50%       { opacity: .35; }
+      }
+
+      /* ── Cards ── */
+      .card {
+        background: var(--surface-1);
+        border: 1px solid var(--border-faint);
+        border-radius: var(--radius-lg);
+        padding: var(--space-4);
+        transition: border-color var(--dur-mid) var(--ease-out);
+
+        @starting-style {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+
+        &:hover { border-color: var(--border); }
+      }
+
+      /* ── Price card ── */
+      .price-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: var(--space-2);
+
+        & .price-label {
+          font-size: var(--text-xs);
+          color: var(--text-3);
+          letter-spacing: .08em;
+          text-transform: uppercase;
+        }
+
+        & .price-value {
+          font-size: var(--text-3xl);
+          font-weight: 700;
+          font-variant-numeric: tabular-nums;
+          color: var(--gold);
+          letter-spacing: -.03em;
+          line-height: 1;
+          font-family: "JetBrains Mono", monospace;
+        }
+
+        & .price-change {
+          display: flex;
+          align-items: center;
+          gap: .5em;
+          font-size: var(--text-sm);
+          font-weight: 500;
+          font-family: "JetBrains Mono", monospace;
+
+          &.up   { color: var(--bull); }
+          &.down { color: var(--bear); }
+        }
+
+        & .price-meta {
+          display: flex;
+          gap: var(--space-3);
+          flex-wrap: wrap;
+          margin-block-start: var(--space-1);
+          padding-block-start: var(--space-2);
+          border-block-start: 1px solid var(--border-faint);
+
+          & .meta-pair {
+            display: flex;
+            flex-direction: column;
+            gap: .15em;
+
+            & dt { font-size: var(--text-xs); color: var(--text-3); }
+            & dd { font-size: var(--text-sm); font-weight: 500; font-family: "JetBrains Mono", monospace; margin-inline-start: 0; }
+          }
+        }
+
+        & .price-source {
+          font-size: var(--text-xs);
+          color: var(--text-3);
+          margin-block-start: var(--space-1);
+        }
+      }
+
+      /* ── Gauge ── */
+      .gauge-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-3);
+        min-inline-size: 220px;
+
+        & .gauge-title {
+          font-size: var(--text-xs);
+          color: var(--text-3);
+          letter-spacing: .08em;
+          text-transform: uppercase;
+          text-wrap: balance;
+          text-align: center;
+        }
+
+        & .gauge-wrap {
+          position: relative;
+          inline-size: 180px;
+          block-size: 90px;
+        }
+
+        & .gauge-arc { inline-size: 100%; block-size: 100%; }
+
+        & .gauge-needle {
+          position: absolute;
+          inset-block-end: 0;
+          inset-inline-start: 50%;
+          transform-origin: bottom center;
+          transform: translateX(-50%) rotate(var(--gauge-angle));
+          transition: --gauge-angle var(--dur-slow) var(--ease-spring);
+        }
+
+        & .gauge-label {
+          font-size: var(--text-xl);
+          font-weight: 700;
+          text-wrap: balance;
+          text-align: center;
+          text-transform: uppercase;
+          letter-spacing: .04em;
+
+          &.bullish { color: var(--bull); }
+          &.neutral  { color: var(--neutral-c); }
+          &.bearish  { color: var(--bear); }
+        }
+
+        & .gauge-score {
+          font-size: var(--text-sm);
+          color: var(--text-3);
+          font-family: "JetBrains Mono", monospace;
+        }
+      }
+
+      /* ── Rate card ── */
+      .rate-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: var(--space-2);
+
+        & .rate-label {
+          font-size: var(--text-xs);
+          color: var(--text-3);
+          letter-spacing: .08em;
+          text-transform: uppercase;
+        }
+
+        & .rate-value {
+          font-size: var(--text-3xl);
+          font-weight: 700;
+          font-family: "JetBrains Mono", monospace;
+          letter-spacing: -.03em;
+          line-height: 1;
+          color: var(--text-1);
+        }
+
+        & .rate-trend {
+          display: inline-flex;
+          align-items: center;
+          gap: .4em;
+          font-size: var(--text-sm);
+          font-weight: 500;
+          text-transform: capitalize;
+          padding: .2em .7em;
+          border-radius: 100vmax;
+          align-self: flex-start;
+
+          &.easing     { background: var(--bull-bg);    color: var(--bull); }
+          &.tightening { background: var(--bear-bg);    color: var(--bear); }
+          &.stable     { background: var(--neutral-bg); color: var(--neutral-c); }
+        }
+
+        & .rate-upcoming {
+          font-size: var(--text-sm);
+          color: var(--text-3);
+          & strong { color: var(--gold); }
+        }
+      }
+
+      /* ── Stat item ── */
+      .stat-item {
+        container-type: inline-size;
+        background: var(--surface-1);
+        border: 1px solid var(--border-faint);
+        border-radius: var(--radius-lg);
+        padding: var(--space-3) var(--space-4);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        transition: border-color var(--dur-mid) var(--ease-out);
+
+        &:hover { border-color: var(--border); }
+
+        & .stat-label {
+          font-size: var(--text-xs);
+          color: var(--text-3);
+          letter-spacing: .07em;
+          text-transform: uppercase;
+        }
+
+        & .stat-value {
+          font-size: var(--text-xl);
+          font-weight: 700;
+          font-family: "JetBrains Mono", monospace;
+          line-height: 1.2;
+        }
+
+        & .stat-sub {
+          font-size: var(--text-xs);
+          color: var(--text-3);
+        }
+
+        @container (min-width: 180px) {
+          & .stat-value { font-size: var(--text-2xl); }
+        }
+      }
+
+      /* ── Section header ── */
+      .section-header {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+        margin-block-end: var(--space-4);
+        flex-wrap: wrap;
+
+        & h2 {
+          font-size: var(--text-xl);
+          font-weight: 700;
+          letter-spacing: -.02em;
+          text-wrap: balance;
+        }
+
+        & .section-meta {
+          font-size: var(--text-sm);
+          color: var(--text-3);
+          margin-inline-start: auto;
+        }
+      }
+
+      /* ── FOMC Timeline ── */
+      .timeline {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+
+      .timeline-item {
+        container-type: inline-size;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-4);
+        background: var(--surface-1);
+        border: 1px solid var(--border-faint);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: background   var(--dur-fast) var(--ease-out),
+                    border-color var(--dur-fast) var(--ease-out),
+                    transform    var(--dur-fast) var(--ease-out);
+
+        @starting-style {
+          opacity: 0;
+          transform: translateX(-8px);
+        }
+
+        &:hover { background: var(--surface-2); border-color: var(--border); transform: translateX(2px); }
+        &:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        &.status-upcoming { opacity: .6; }
+        &.status-today { border-color: var(--gold); }
+
+        @container (max-width: 560px) {
+          & .timeline-reaction { display: none; }
+        }
+      }
+
+      .decision-badge {
+        inline-size: 2.5rem;
+        block-size: 2.5rem;
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--text-xs);
+        font-weight: 700;
+        letter-spacing: .04em;
+        flex-shrink: 0;
+
+        &.cut     { background: var(--bull-bg);    color: var(--bull); }
+        &.hike    { background: var(--bear-bg);    color: var(--bear); }
+        &.hold    { background: var(--neutral-bg); color: var(--neutral-c); }
+        &.pending { background: oklch(50% .02 265 / .3); color: var(--text-3); }
+      }
+
+      .timeline-info {
+        display: flex;
+        flex-direction: column;
+        gap: .15em;
+        min-inline-size: 0;
+
+        & .meeting-dates  { font-size: var(--text-sm); font-weight: 600; color: var(--text-1); }
+
+        & .meeting-stance {
+          font-size: var(--text-xs);
+          color: var(--text-3);
+          text-transform: capitalize;
+          &.hawkish { color: var(--bear-dim); }
+          &.dovish  { color: var(--bull-dim); }
+          &.neutral { color: var(--neutral-c); }
+        }
+      }
+
+      .timeline-reaction {
+        text-align: end;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: .1em;
+
+        & .reaction-pct {
+          font-size: var(--text-sm);
+          font-weight: 600;
+          font-family: "JetBrains Mono", monospace;
+          &.pos { color: var(--bull); }
+          &.neg { color: var(--bear); }
+          &.nil { color: var(--text-3); }
+        }
+
+        & .reaction-label { font-size: var(--text-xs); color: var(--text-3); }
+
+        & .gold-before {
+          font-size: var(--text-xs);
+          color: var(--gold-dim);
+          font-family: "JetBrains Mono", monospace;
+        }
+      }
+
+      /* ── Chart ── */
+      .chart-container {
+        position: relative;
+        block-size: 340px;
+        background: var(--surface-1);
+        border: 1px solid var(--border-faint);
+        border-radius: var(--radius-lg);
+        padding: var(--space-4);
+        overflow: hidden;
+      }
+
+      /* ── Table ── */
+      .table-scroll {
+        overflow-x: auto;
+        scrollbar-gutter: stable;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-faint);
+        background: var(--surface-1);
+      }
+
+      .fomc-table {
+        inline-size: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-sm);
+        white-space: nowrap;
+
+        & thead th {
+          padding: var(--space-2) var(--space-3);
+          text-align: start;
+          font-size: var(--text-xs);
+          font-weight: 600;
+          color: var(--text-3);
+          letter-spacing: .07em;
+          text-transform: uppercase;
+          border-block-end: 1px solid var(--border-faint);
+          background: var(--surface-2);
+        }
+
+        & tbody tr {
+          border-block-end: 1px solid var(--border-faint);
+          transition: background var(--dur-fast);
+          cursor: pointer;
+
+          &:last-child { border-block-end: none; }
+          &:hover { background: var(--surface-2); }
+        }
+
+        & tbody td {
+          padding: var(--space-2) var(--space-3);
+          vertical-align: middle;
+          color: var(--text-2);
+          &.mono { font-family: "JetBrains Mono", monospace; }
+        }
+      }
+
+      /* ── Chips ── */
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        padding: .15em .6em;
+        border-radius: 100vmax;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+
+        &.bull    { background: var(--bull-bg);    color: var(--bull); }
+        &.bear    { background: var(--bear-bg);    color: var(--bear); }
+        &.neutral { background: var(--neutral-bg); color: var(--neutral-c); }
+        &.pending { background: oklch(50% .02 265 / .3); color: var(--text-3); }
+        &.cut     { background: var(--bull-bg);    color: var(--bull); }
+        &.hike    { background: var(--bear-bg);    color: var(--bear); }
+        &.hold    { background: var(--neutral-bg); color: var(--neutral-c); }
+        &.hawkish { background: var(--bear-bg);    color: var(--bear-dim); }
+        &.dovish  { background: var(--bull-bg);    color: var(--bull-dim); }
+      }
+
+      /* ── Dialog ── */
+      dialog#meeting-dialog {
+        margin: auto;
+        inline-size: min(680px, calc(100vw - 2rem));
+        max-block-size: calc(100dvh - 4rem);
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        padding: 0;
+        color: var(--text-1);
+        overflow: hidden;
+        box-shadow: 0 24px 80px oklch(0% 0 0 / .6);
+
+        transition: opacity var(--dur-mid) var(--ease-out),
+                    transform var(--dur-mid) var(--ease-out),
+                    display var(--dur-mid) allow-discrete,
+                    overlay var(--dur-mid) allow-discrete;
+
+        @starting-style {
+          opacity: 0;
+          transform: translateY(16px) scale(.97);
+        }
+
+        &:not([open]) {
+          opacity: 0;
+          transform: translateY(16px) scale(.97);
+        }
+
+        &::backdrop {
+          background: oklch(0% 0 0 / .65);
+          backdrop-filter: blur(4px);
+          transition: background var(--dur-mid) var(--ease-out),
+                      display var(--dur-mid) allow-discrete,
+                      overlay var(--dur-mid) allow-discrete;
+
+          @starting-style { background: oklch(0% 0 0 / 0); }
+        }
+      }
+
+      .dialog-header {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-3);
+        padding: var(--space-4);
+        border-block-end: 1px solid var(--border-faint);
+        background: var(--surface-2);
+
+        & .dialog-titles {
+          flex: 1;
+          min-inline-size: 0;
+
+          & h3 { font-size: var(--text-lg); font-weight: 700; text-wrap: balance; }
+          & p  { font-size: var(--text-sm); color: var(--text-3); margin-block-start: .2em; }
+        }
+
+        & .dialog-close {
+          inline-size: 2rem;
+          block-size: 2rem;
+          border-radius: var(--radius-sm);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--text-3);
+          flex-shrink: 0;
+          transition: background var(--dur-fast), color var(--dur-fast);
+
+          &:hover { background: var(--surface-3); color: var(--text-1); }
+          &:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        }
+      }
+
+      .dialog-body {
+        padding: var(--space-4);
+        overflow-y: auto;
+        max-block-size: calc(100dvh - 14rem);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+      }
+
+      .dialog-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: var(--space-2);
+
+        & .d-stat {
+          background: var(--surface-2);
+          border-radius: var(--radius-md);
+          padding: var(--space-2) var(--space-3);
+          display: flex;
+          flex-direction: column;
+          gap: .2em;
+
+          & dt { font-size: var(--text-xs); color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+          & dd { font-size: var(--text-md); font-weight: 600; font-family: "JetBrains Mono", monospace; }
+        }
+      }
+
+      .dialog-quote {
+        background: var(--surface-2);
+        border-radius: var(--radius-md);
+        border-inline-start: 3px solid var(--gold);
+        padding: var(--space-3) var(--space-4);
+
+        & blockquote {
+          font-size: var(--text-md);
+          font-style: italic;
+          color: var(--text-2);
+          line-height: 1.65;
+        }
+
+        & figcaption {
+          margin-block-start: var(--space-2);
+          font-size: var(--text-xs);
+          color: var(--text-3);
+          text-transform: uppercase;
+          letter-spacing: .07em;
+        }
+      }
+
+      .dialog-summary {
+        font-size: var(--text-sm);
+        color: var(--text-2);
+        line-height: 1.7;
+      }
+
+      /* ── Footer ── */
+      .site-footer {
+        border-block-start: 1px solid var(--border-faint);
+        padding-block: var(--space-4);
+        padding-inline: var(--space-4);
+        text-align: center;
+        font-size: var(--text-xs);
+        color: var(--text-3);
+        line-height: 1.8;
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       UTILITIES
+    ══════════════════════════════════════════════════════════════════ */
+    @layer utilities {
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip: rect(0,0,0,0);
+        white-space: nowrap;
+      }
+
+      .text-gold   { color: var(--gold); }
+      .text-bull   { color: var(--bull); }
+      .text-bear   { color: var(--bear); }
+      .text-muted  { color: var(--text-3); }
+      .mono        { font-family: "JetBrains Mono", monospace; }
+      .balance     { text-wrap: balance; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <div class="logo" aria-label="Gold Sentiment Tracker">
+        <div class="logo-icon" aria-hidden="true"></div>
+        <div>
+          <div class="logo-name">Gold<span>Sentiment</span></div>
+          <div class="logo-sub">FOMC Impact Tracker</div>
+        </div>
+      </div>
+
+      <div class="live-badge" role="status" aria-live="polite" aria-label="Live data">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="last-updated">Live</span>
+      </div>
+
+      <nav class="header-nav" aria-label="Year selection">
+        <div class="year-tabs" role="group" aria-label="Select year">
+          <button id="btn-2026" aria-pressed="true" onclick="selectYear(2026)">2026</button>
+          <button id="btn-2027" aria-pressed="false" onclick="selectYear(2027)">2027</button>
+        </div>
+        <button class="refresh-btn" id="refresh-btn" onclick="triggerRefresh()" aria-label="Refresh data from Federal Reserve">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+            <path d="M8 16H3v5"/>
+          </svg>
+          Refresh
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════ MAIN ═════════════════════════════ -->
+  <main class="site-main" id="main-content">
+
+    <!-- ── Hero grid ── -->
+    <section class="hero-grid" aria-label="Key metrics">
+
+      <!-- Price -->
+      <article class="card price-card" aria-labelledby="price-heading">
+        <p class="price-label" id="price-heading">Gold Spot (XAU/USD)</p>
+        <p class="price-value" id="price-val" aria-live="polite">—</p>
+        <p class="price-change" id="price-change" aria-live="polite">—</p>
+        <dl class="price-meta">
+          <div class="meta-pair"><dt>Prev High</dt><dd id="prev-high">—</dd></div>
+          <div class="meta-pair"><dt>Prev Low</dt><dd id="prev-low">—</dd></div>
+          <div class="meta-pair"><dt>52W High</dt><dd id="high-52w">—</dd></div>
+          <div class="meta-pair"><dt>52W Low</dt><dd id="low-52w">—</dd></div>
+        </dl>
+        <p class="price-source" id="price-source">Loading…</p>
+      </article>
+
+      <!-- Gauge -->
+      <article class="card gauge-card hero-gauge" aria-labelledby="gauge-heading">
+        <p class="gauge-title" id="gauge-heading">YTD Gold Sentiment</p>
+        <div class="gauge-wrap" role="img" aria-labelledby="gauge-label">
+          <svg class="gauge-arc" viewBox="0 0 180 90" aria-hidden="true">
+            <path d="M15,90 A75,75 0 0,1 60,16" fill="none" stroke="oklch(60% .24 25 / .3)" stroke-width="12" stroke-linecap="round"/>
+            <path d="M62,15 A75,75 0 0,1 118,15" fill="none" stroke="oklch(72% .10 220 / .3)" stroke-width="12" stroke-linecap="round"/>
+            <path d="M120,16 A75,75 0 0,1 165,90" fill="none" stroke="oklch(72% .19 150 / .3)" stroke-width="12" stroke-linecap="round"/>
+          </svg>
+          <svg id="gauge-needle" style="position:absolute;inset-block-end:0;inset-inline-start:50%;transform-origin:bottom center;transform:translateX(-50%) rotate(var(--gauge-angle));transition:--gauge-angle var(--dur-slow) var(--ease-spring)" viewBox="0 0 10 76" width="10" height="76" aria-hidden="true">
+            <line x1="5" y1="70" x2="5" y2="8" stroke="oklch(96% .005 265)" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="5" cy="72" r="5" fill="oklch(96% .005 265)"/>
+          </svg>
+        </div>
+        <p class="gauge-label" id="gauge-label">—</p>
+        <p class="gauge-score" id="gauge-score" aria-live="polite">Score: —</p>
+      </article>
+
+      <!-- Fed rate -->
+      <article class="card rate-card" aria-labelledby="rate-heading">
+        <p class="rate-label" id="rate-heading">Fed Funds Rate</p>
+        <p class="rate-value" id="rate-val" aria-live="polite">—%</p>
+        <span class="rate-trend" id="rate-trend" aria-live="polite">—</span>
+        <p class="rate-upcoming" id="rate-upcoming">—</p>
+      </article>
+
+    </section>
+
+    <!-- ── Stats bar ── -->
+    <section class="stats-bar" aria-label="Year-to-date statistics">
+      <div class="stat-item">
+        <span class="stat-label">Rate Cuts YTD</span>
+        <span class="stat-value text-bull" id="stat-cuts">—</span>
+        <span class="stat-sub">×25 bp each</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Rate Hikes YTD</span>
+        <span class="stat-value text-bear" id="stat-hikes">—</span>
+        <span class="stat-sub">tightening moves</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Holds YTD</span>
+        <span class="stat-value" id="stat-holds">—</span>
+        <span class="stat-sub">no change meetings</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Latest Stance</span>
+        <span class="stat-value" id="stat-stance">—</span>
+        <span class="stat-sub" id="stat-stance-date">last meeting</span>
+      </div>
+    </section>
+
+    <!-- ── FOMC Timeline ── -->
+    <section class="content-section" aria-labelledby="timeline-heading">
+      <div class="section-header">
+        <h2 id="timeline-heading">FOMC Meetings</h2>
+        <span class="section-meta" id="timeline-year-label" aria-live="polite"></span>
+      </div>
+      <div class="timeline" id="timeline" role="list" aria-label="FOMC meeting timeline">
+        <!-- populated by JS -->
+      </div>
+    </section>
+
+    <!-- ── Chart ── -->
+    <section class="content-section" aria-labelledby="chart-heading">
+      <div class="section-header">
+        <h2 id="chart-heading">Gold Spot Price — 1 Year</h2>
+        <span class="section-meta">Source: GLD ETF / XAU/USD</span>
+      </div>
+      <div class="chart-container" role="img" aria-label="Gold spot price chart for the past year">
+        <canvas id="gold-chart"></canvas>
+      </div>
+    </section>
+
+    <!-- ── Table ── -->
+    <section class="content-section" aria-labelledby="table-heading">
+      <div class="section-header">
+        <h2 id="table-heading">Decision Log</h2>
+        <span class="section-meta">Click any row for details</span>
+      </div>
+      <div class="table-scroll" role="region" aria-labelledby="table-heading" tabindex="0">
+        <table class="fomc-table" id="fomc-table">
+          <thead>
+            <tr>
+              <th scope="col">Meeting</th>
+              <th scope="col">Decision</th>
+              <th scope="col">Stance</th>
+              <th scope="col">Rate Before</th>
+              <th scope="col">Rate After</th>
+              <th scope="col">&#916; Rate</th>
+              <th scope="col">Gold Impact</th>
+              <th scope="col">Gold Reaction</th>
+            </tr>
+          </thead>
+          <tbody id="fomc-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
+  <footer class="site-footer" role="contentinfo">
+    <p>Gold Sentiment Tracker &middot; Price &amp; History: <strong>TwelveData</strong> (XAU/USD spot) &middot; Rates: <strong>FRED</strong> &middot; Fed Statements: <strong>federalreserve.gov</strong> &middot; Fallback: <strong>Yahoo Finance GLD ETF</strong></p>
+    <p class="text-muted">Not financial advice. For informational purposes only.</p>
+  </footer>
+
+  <!-- ═══════════════════════════ DIALOG ═══════════════════════════ -->
+  <dialog id="meeting-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-desc">
+    <div class="dialog-header">
+      <div class="dialog-titles">
+        <h3 id="dialog-title">—</h3>
+        <p id="dialog-desc">FOMC Meeting Details</p>
+      </div>
+      <button class="dialog-close" onclick="closeDialog()" aria-label="Close details">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <dl class="dialog-stats" id="dialog-stats"></dl>
+      <figure class="dialog-quote">
+        <blockquote id="dialog-quote"></blockquote>
+        <figcaption>Key Quote &mdash; Federal Reserve</figcaption>
+      </figure>
+      <p class="dialog-summary" id="dialog-summary"></p>
+    </div>
+  </dialog>
+
+  <!-- ═══════════════════════════ JS ═══════════════════════════════ -->
+  <script>
+    "use strict";
+
+    const state = { year: new Date().getFullYear(), meetings: [], sentiment: {} };
+
+    const $ = id => document.getElementById(id);
+    const fmt     = n => n == null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    const fmtPct  = n => n == null ? "—" : (n > 0 ? "+" : "") + n.toFixed(2) + "%";
+    const fmtRate = n => n == null ? "—%" : n.toFixed(2) + "%";
+
+    const decisionClass = d => ({ CUT: "cut", HIKE: "hike", HOLD: "hold", PENDING: "pending" })[d] ?? "pending";
+    const stanceClass   = s => ({ hawkish: "hawkish", dovish: "dovish", neutral: "neutral" })[s] ?? "";
+    const impactClass   = i => ({ bullish: "bull", bearish: "bear", neutral: "neutral", pending: "pending" })[i] ?? "pending";
+
+    function selectYear(yr) {
+      state.year = yr;
+      ["2026", "2027"].forEach(y => $(`btn-${y}`).setAttribute("aria-pressed", String(Number(y) === yr)));
+      loadAll();
+    }
+
+    function setGauge(sentiment, score) {
+      const angle = Math.max(-80, Math.min(80, score * 0.8));
+      $("gauge-needle").style.setProperty("--gauge-angle", `${angle}deg`);
+      const label = $("gauge-label");
+      label.textContent = sentiment.charAt(0).toUpperCase() + sentiment.slice(1);
+      label.className = `gauge-label ${sentiment}`;
+      $("gauge-score").textContent = `Score: ${score > 0 ? "+" : ""}${score}`;
+    }
+
+    async function loadGoldPrice() {
+      try {
+        const d = await fetch("/api/gold-price").then(r => r.json());
+        $("price-val").textContent = `$${fmt(d.price)}`;
+        const up = d.change >= 0;
+        const pc = $("price-change");
+        pc.className = `price-change ${up ? "up" : "down"}`;
+        pc.innerHTML = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${up ? '<polyline points="18 15 12 9 6 15"/>' : '<polyline points="6 9 12 15 18 9"/>'}</svg>${up ? "+" : ""}${fmt(d.change)} (${fmtPct(d.change_pct)})`;
+        $("prev-high").textContent  = d.prev_high ? `$${fmt(d.prev_high)}` : "—";
+        $("prev-low").textContent   = d.prev_low  ? `$${fmt(d.prev_low)}`  : "—";
+        $("high-52w").textContent   = d.high_52w  ? `$${fmt(d.high_52w)}` : "—";
+        $("low-52w").textContent    = d.low_52w   ? `$${fmt(d.low_52w)}`  : "—";
+        $("price-source").textContent = d.source;
+        $("last-updated").textContent = "Updated " + new Date(d.last_updated).toLocaleTimeString();
+      } catch (e) { console.error("Gold price error:", e); }
+    }
+
+    async function loadSentiment() {
+      try {
+        const d = await fetch(`/api/sentiment?year=${state.year}`).then(r => r.json());
+        state.sentiment = d;
+        setGauge(d.sentiment, d.score);
+        $("rate-val").textContent = fmtRate(d.current_rate);
+        const trend = $("rate-trend");
+        trend.textContent = d.rate_trend;
+        trend.className = `rate-trend ${d.rate_trend}`;
+        $("rate-upcoming").innerHTML = d.upcoming_meeting
+          ? `Next meeting: <strong>${d.upcoming_meeting}</strong>`
+          : "No upcoming meetings scheduled";
+        $("stat-cuts").textContent  = d.cuts_ytd;
+        $("stat-hikes").textContent = d.hikes_ytd;
+        $("stat-holds").textContent = d.holds_ytd;
+        const sc = $("stat-stance");
+        sc.textContent = d.latest_stance || "—";
+        sc.className = `stat-value ${stanceClass(d.latest_stance)}`;
+        $("stat-stance-date").textContent = `last meeting · ${d.latest_decision || "—"}`;
+      } catch (e) { console.error("Sentiment error:", e); }
+    }
+
+    async function loadFOMC() {
+      try {
+        const d = await fetch(`/api/fomc?year=${state.year}`).then(r => r.json());
+        state.meetings = d.meetings;
+        $("timeline-year-label").textContent = `${state.year} · ${d.meetings.length} meetings`;
+        renderTimeline(d.meetings);
+        renderTable(d.meetings);
+      } catch (e) { console.error("FOMC error:", e); }
+    }
+
+    function renderTimeline(meetings) {
+      const container = $("timeline");
+      container.innerHTML = "";
+      meetings.forEach(m => {
+        const item = document.createElement("div");
+        item.className = `timeline-item status-${m.status}`;
+        item.setAttribute("role", "listitem");
+        item.setAttribute("tabindex", "0");
+        item.setAttribute("aria-label", `${m.meeting_dates} — ${m.decision} — ${m.stance}`);
+        const rxn = m.gold_reaction_pct;
+        const rxnClass = rxn == null ? "nil" : rxn > 0 ? "pos" : rxn < 0 ? "neg" : "nil";
+        const beforeStr = m.gold_price_before != null ? `Before: $${fmt(m.gold_price_before)}` : "";
+        item.innerHTML = `
+          <div class="decision-badge ${decisionClass(m.decision)}" aria-hidden="true">${m.decision === "PENDING" ? "—" : m.decision}</div>
+          <div class="timeline-info">
+            <span class="meeting-dates">${m.meeting_dates}</span>
+            <span class="meeting-stance ${stanceClass(m.stance)}">${m.stance !== "unknown" ? m.stance : "Upcoming"}</span>
+          </div>
+          <div class="timeline-reaction">
+            <div class="reaction-pct ${rxnClass}">${rxn != null ? fmtPct(rxn) : "—"}</div>
+            <div class="reaction-label">Gold change</div>
+            ${beforeStr ? `<div class="gold-before">${beforeStr}</div>` : ""}
+          </div>`;
+        item.addEventListener("click", () => openDialog(m));
+        item.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDialog(m); } });
+        container.appendChild(item);
+      });
+    }
+
+    function renderTable(meetings) {
+      const tbody = $("fomc-tbody");
+      tbody.innerHTML = "";
+      meetings.forEach(m => {
+        const tr = document.createElement("tr");
+        tr.setAttribute("tabindex", "0");
+        const dRateStyle = m.rate_change == null ? "" : m.rate_change < 0 ? `style="color:var(--bull)"` : m.rate_change > 0 ? `style="color:var(--bear)"` : "";
+        tr.innerHTML = `
+          <td>${m.meeting_dates}</td>
+          <td><span class="chip ${decisionClass(m.decision)}">${m.decision}</span></td>
+          <td><span class="chip ${stanceClass(m.stance)}">${m.stance}</span></td>
+          <td class="mono">${m.rate_before != null ? m.rate_before + "%" : "—"}</td>
+          <td class="mono">${m.rate_after  != null ? m.rate_after  + "%" : "—"}</td>
+          <td class="mono" ${dRateStyle}>${m.rate_change != null ? (m.rate_change > 0 ? "+" : "") + m.rate_change + "%" : "—"}</td>
+          <td><span class="chip ${impactClass(m.gold_impact)}">${m.gold_impact}</span></td>
+          <td class="mono" ${m.gold_reaction_pct != null ? (m.gold_reaction_pct >= 0 ? `style="color:var(--bull)"` : `style="color:var(--bear)"`) : ""}>${m.gold_reaction_pct != null ? fmtPct(m.gold_reaction_pct) : "—"}</td>`;
+        tr.addEventListener("click", () => openDialog(m));
+        tr.addEventListener("keydown", e => { if (e.key === "Enter") openDialog(m); });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openDialog(m) {
+      $("dialog-title").textContent = `${m.meeting_dates}, ${m.year ?? state.year}`;
+      $("dialog-desc").textContent  = `FOMC Decision: ${m.decision} · ${m.stance}`;
+      $("dialog-quote").textContent = m.key_quote || "No quote available.";
+      $("dialog-summary").textContent = m.summary || "";
+      const dRateStyle = m.rate_change == null ? "" : m.rate_change < 0 ? `style="color:var(--bull)"` : m.rate_change > 0 ? `style="color:var(--bear)"` : "";
+      $("dialog-stats").innerHTML = `
+        <div class="d-stat"><dt>Decision</dt><dd><span class="chip ${decisionClass(m.decision)}">${m.decision}</span></dd></div>
+        <div class="d-stat"><dt>Stance</dt><dd><span class="chip ${stanceClass(m.stance)}">${m.stance}</span></dd></div>
+        <div class="d-stat"><dt>Rate Before</dt><dd>${m.rate_before != null ? m.rate_before + "%" : "—"}</dd></div>
+        <div class="d-stat"><dt>Rate After</dt><dd>${m.rate_after != null ? m.rate_after + "%" : "—"}</dd></div>
+        <div class="d-stat"><dt>Rate Change</dt><dd ${dRateStyle}>${m.rate_change != null ? (m.rate_change > 0 ? "+" : "") + m.rate_change + "%" : "—"}</dd></div>
+        <div class="d-stat"><dt>Gold Before Ann.</dt><dd>${m.gold_price_before != null ? "$" + fmt(m.gold_price_before) : "—"}</dd></div>
+        <div class="d-stat"><dt>Gold on Day</dt><dd>${m.gold_price_on_day != null ? "$" + fmt(m.gold_price_on_day) : "—"}</dd></div>
+        <div class="d-stat"><dt>Gold Reaction</dt><dd>${m.gold_reaction_pct != null ? fmtPct(m.gold_reaction_pct) : "—"}</dd></div>
+        <div class="d-stat"><dt>Gold Impact</dt><dd><span class="chip ${impactClass(m.gold_impact)}">${m.gold_impact}</span></dd></div>
+        <div class="d-stat"><dt>Announced</dt><dd>${m.announcement_date ?? "—"}</dd></div>`;
+      $("meeting-dialog").showModal();
+    }
+
+    function closeDialog() { $("meeting-dialog").close(); }
+    $("meeting-dialog").addEventListener("click", e => { if (e.target === $("meeting-dialog")) closeDialog(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeDialog(); });
+
+    /* ── Chart ── */
+    let goldChart = null;
+
+    const fomcLinesPlugin = {
+      id: "fomcLines",
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
+        state.meetings.filter(m => m.decision !== "PENDING").forEach(m => {
+          const idx = chart.data.labels?.indexOf(m.announcement_date);
+          if (idx < 0) return;
+          const xPos = x.getPixelForValue(idx);
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(xPos, top);
+          ctx.lineTo(xPos, bottom);
+          ctx.strokeStyle = m.stance === "dovish" ? "oklch(72% .19 150 / .4)"
+                          : m.stance === "hawkish" ? "oklch(60% .24 25 / .4)"
+                          : "oklch(72% .10 220 / .3)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+    };
+
+    async function loadChart() {
+      try {
+        const d = await fetch("/api/gold-history").then(r => r.json());
+        if (!d.data?.length) return;
+        const labels = d.data.map(r => r.date);
+        const values = d.data.map(r => r.close);
+        const canvas = $("gold-chart");
+        const ctx = canvas.getContext("2d");
+        if (goldChart) { goldChart.destroy(); goldChart = null; }
+        const gradient = ctx.createLinearGradient(0, 0, 0, 320);
+        gradient.addColorStop(0, "oklch(84% .19 88 / .22)");
+        gradient.addColorStop(1, "oklch(84% .19 88 / .01)");
+        goldChart = new Chart(ctx, {
+          type: "line",
+          plugins: [fomcLinesPlugin],
+          data: {
+            labels,
+            datasets: [{
+              label: "Gold Spot (USD/oz)",
+              data: values,
+              borderColor: "oklch(84% .19 88)",
+              backgroundColor: gradient,
+              borderWidth: 1.8,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              pointHoverBackgroundColor: "oklch(84% .19 88)",
+              tension: .3,
+              fill: true,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { labels: { color: "oklch(72% .010 265)", font: { family: "Inter", size: 12 }, boxWidth: 12 } },
+              tooltip: {
+                backgroundColor: "oklch(18% .020 265)",
+                borderColor: "oklch(28% .020 265)",
+                borderWidth: 1,
+                titleColor: "oklch(96% .005 265)",
+                bodyColor: "oklch(84% .19 88)",
+                padding: 10,
+                callbacks: { label: c => ` $${c.parsed.y.toLocaleString("en-US", { maximumFractionDigits: 2 })}` },
+              },
+            },
+            scales: {
+              x: {
+                ticks: { color: "oklch(52% .012 265)", font: { family: "JetBrains Mono", size: 10 }, maxTicksLimit: 8, maxRotation: 0 },
+                grid:  { color: "oklch(20% .015 265)" },
+              },
+              y: {
+                position: "right",
+                ticks: { color: "oklch(52% .012 265)", font: { family: "JetBrains Mono", size: 10 }, callback: v => `$${v.toLocaleString()}` },
+                grid:  { color: "oklch(20% .015 265)" },
+              },
+            },
+          },
+        });
+      } catch (e) { console.error("Chart error:", e); }
+    }
+
+    async function triggerRefresh() {
+      const btn = $("refresh-btn");
+      btn.classList.add("spinning");
+      btn.disabled = true;
+      try {
+        const d = await fetch("/api/refresh").then(r => r.json());
+        await loadAll();
+        console.log(d.message);
+      } catch (e) { console.error("Refresh error:", e); }
+      finally { setTimeout(() => { btn.classList.remove("spinning"); btn.disabled = false; }, 600); }
+    }
+
+    async function loadAll() {
+      await Promise.all([loadGoldPrice(), loadSentiment(), loadFOMC(), loadChart()]);
+    }
+
+    loadAll();
+    setInterval(loadGoldPrice, 60_000);
+  </script>
+</body>
+</html>
