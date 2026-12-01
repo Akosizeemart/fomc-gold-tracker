@@ -6,7 +6,7 @@ from flask_cors import CORS
 import requests as _requests
 import yfinance as yf
 from datetime import datetime, date
-from auto_fetch import auto_update_pending
+from auto_fetch import auto_update_pending, refresh_all_completed
 
 # ── TwelveData client (true 24-hour XAUUSD spot) ─────────────────────────────
 # Set TWELVEDATA_API_KEY env var to enable. Falls back to GLD ETF otherwise.
@@ -86,15 +86,34 @@ def _populate_gold_prices(meetings: list) -> None:
 
 
 def _background_refresh():
+    """Runs once on startup — full historical fetch from FRED + Fed website."""
     try:
-        count = auto_update_pending(FOMC_MEETINGS)
+        count = refresh_all_completed(FOMC_MEETINGS)
         if count:
-            print(f"[app] Auto-updated {count} FOMC meeting(s).")
-        else:
-            print("[app] No PENDING meetings needed updating.")
-        _populate_gold_prices(FOMC_MEETINGS)
+            print(f"[app] Live-fetched {count} completed FOMC meeting(s).")
+        pending = auto_update_pending(FOMC_MEETINGS)
+        if pending:
+            print(f"[app] Auto-updated {pending} PENDING meeting(s).")
+        if not count and not pending:
+            print("[app] All meetings up to date.")
     except Exception as e:
         print(f"[app] Background refresh error: {e}")
+
+
+def _periodic_refresh():
+    """Runs every hour — picks up any newly-resolved PENDING meetings automatically."""
+    import time
+    _INTERVAL = 3600  # 1 hour
+    while True:
+        time.sleep(_INTERVAL)
+        try:
+            count = auto_update_pending(FOMC_MEETINGS)
+            if count:
+                print(f"[app] Periodic refresh: auto-updated {count} meeting(s).")
+            else:
+                print("[app] Periodic refresh: no new meetings to update.")
+        except Exception as e:
+            print(f"[app] Periodic refresh error: {e}")
 
 # ── FOMC Meeting Data ─────────────────────────────────────────────────────────
 # Hawkish = USD up → Gold bearish | Dovish = USD down → Gold bullish
@@ -110,118 +129,79 @@ def _background_refresh():
 
 FOMC_MEETINGS = [
     # ── 2026 ──────────────────────────────────────────────────────────────────
-    # Rates shown as upper bound of target range (FRED DFEDTARU).
-    # 3.50–3.75% range → rate stored as 3.75 (upper bound).
-    # 3.75–4.00% range → rate stored as 4.00 (upper bound).
+    # Only meeting dates are seeded here. All decisions, rates, stances,
+    # summaries, and gold prices are populated by auto_fetch on startup.
+    # rate_before for the first meeting seeds from Dec 2025 (3.50–3.75%, upper: 3.75).
+    # Subsequent rate_before values cascade from the previous meeting's rate_after.
     {
         "id": 1, "year": 2026,
-        "meeting_dates": "January 27–28",
-        "announcement_date": "2026-01-28",
-        "decision": "HOLD", "stance": "hawkish",
-        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
-        "summary": (
-            "Fed holds at 3.50–3.75%. Inflation progress stalled; committee signals "
-            "no urgency to cut further and watches incoming data closely."
-        ),
-        "key_quote": "We need greater confidence inflation is moving sustainably to 2%.",
-        "gold_impact": "bearish", "gold_reaction_pct": None,
-        "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
+        "meeting_dates": "January 27–28", "announcement_date": "2026-01-28",
+        "decision": "PENDING", "stance": "unknown",
+        "rate_before": 3.75, "rate_after": None, "rate_change": None,
+        "summary": "Fetching from federalreserve.gov…", "key_quote": "TBD",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 2, "year": 2026,
-        "meeting_dates": "March 17–18",
-        "announcement_date": "2026-03-18",
-        "decision": "HOLD", "stance": "hawkish",
-        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
-        "summary": (
-            "Second consecutive hold at 3.50–3.75%. Elevated uncertainty from fiscal "
-            "and trade policy. Revised inflation projections slightly higher."
-        ),
-        "key_quote": "Policy uncertainty has increased; we remain fully data-dependent.",
-        "gold_impact": "bearish", "gold_reaction_pct": None,
-        "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
+        "meeting_dates": "March 17–18", "announcement_date": "2026-03-18",
+        "decision": "PENDING", "stance": "unknown",
+        "rate_before": 3.75, "rate_after": None, "rate_change": None,
+        "summary": "Fetching from federalreserve.gov…", "key_quote": "TBD",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 3, "year": 2026,
-        "meeting_dates": "April 28–29",
-        "announcement_date": "2026-04-29",
-        "decision": "HOLD", "stance": "hawkish",
-        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
-        "summary": (
-            "Third consecutive hold at 3.50–3.75%. Persistent services inflation and "
-            "strong labor market rule out near-term cuts."
-        ),
-        "key_quote": "We are not in a hurry to adjust policy.",
-        "gold_impact": "bearish", "gold_reaction_pct": None,
-        "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
+        "meeting_dates": "April 28–29", "announcement_date": "2026-04-29",
+        "decision": "PENDING", "stance": "unknown",
+        "rate_before": 3.75, "rate_after": None, "rate_change": None,
+        "summary": "Fetching from federalreserve.gov…", "key_quote": "TBD",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 4, "year": 2026,
-        "meeting_dates": "June 16–17",
-        "announcement_date": "2026-06-17",
-        "decision": "HOLD", "stance": "hawkish",
-        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
-        "summary": (
-            "Fourth straight hold at 3.50–3.75%. Core PCE remains above 3%. "
-            "Dot plot shifts higher — fewer cuts expected this year."
-        ),
-        "key_quote": "Inflation is proving more persistent than anticipated.",
-        "gold_impact": "bearish", "gold_reaction_pct": None,
-        "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
+        "meeting_dates": "June 16–17", "announcement_date": "2026-06-17",
+        "decision": "PENDING", "stance": "unknown",
+        "rate_before": 3.75, "rate_after": None, "rate_change": None,
+        "summary": "Fetching from federalreserve.gov…", "key_quote": "TBD",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 5, "year": 2026,
-        "meeting_dates": "July 28–29",
-        "announcement_date": "2026-07-29",
-        "decision": "HOLD", "stance": "hawkish",
-        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
-        "summary": (
-            "Fifth consecutive hold at 3.50–3.75%. Q2 GDP stronger than expected. "
-            "Committee signals readiness to tighten if inflation re-accelerates."
-        ),
-        "key_quote": "We remain prepared to adjust if the inflation outlook warrants it.",
-        "gold_impact": "bearish", "gold_reaction_pct": None,
-        "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
+        "meeting_dates": "July 28–29", "announcement_date": "2026-07-29",
+        "decision": "PENDING", "stance": "unknown",
+        "rate_before": 3.75, "rate_after": None, "rate_change": None,
+        "summary": "Fetching from federalreserve.gov…", "key_quote": "TBD",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 6, "year": 2026,
-        "meeting_dates": "September 15–16",
-        "announcement_date": "2026-09-16",
-        "decision": "HIKE", "stance": "hawkish",
-        "rate_before": 3.75, "rate_after": 4.00, "rate_change": 0.25,
-        "summary": (
-            "Fed hikes +25 bps to 3.75–4.00%. Inflation re-acceleration in Q3 "
-            "forces the committee back into tightening mode. Unanimous vote."
-        ),
-        "key_quote": "Price stability is our primary mandate; we will act as necessary.",
-        "gold_impact": "bearish", "gold_reaction_pct": None,
-        "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
+        "meeting_dates": "September 15–16", "announcement_date": "2026-09-16",
+        "decision": "PENDING", "stance": "unknown",
+        "rate_before": 3.75, "rate_after": None, "rate_change": None,
+        "summary": "Fetching from federalreserve.gov…", "key_quote": "TBD",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 7, "year": 2026,
-        "meeting_dates": "October 27–28",
-        "announcement_date": "2026-10-28",
-        "decision": "HOLD", "stance": "hawkish",
-        "rate_before": 4.00, "rate_after": 4.00, "rate_change": 0.00,
-        "summary": (
-            "Hold at 3.75–4.00% to assess impact of September hike. "
-            "Labor market remains tight; Q4 data will determine the next move."
-        ),
-        "key_quote": "We will stay the course until the job is done.",
-        "gold_impact": "bearish", "gold_reaction_pct": None,
-        "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
+        "meeting_dates": "October 27–28", "announcement_date": "2026-10-28",
+        "decision": "PENDING", "stance": "unknown",
+        "rate_before": 4.00, "rate_after": None, "rate_change": None,
+        "summary": "Fetching from federalreserve.gov…", "key_quote": "TBD",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 8, "year": 2026,
-        "meeting_dates": "December 8–9",
-        "announcement_date": "2026-12-09",
+        "meeting_dates": "December 8–9", "announcement_date": "2026-12-09",
         "decision": "PENDING", "stance": "unknown",
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
-        "summary": (
-            "Upcoming meeting. Markets watch November CPI and payrolls for direction "
-            "— another hike or a prolonged hold at 3.75–4.00%."
-        ),
-        "key_quote": "TBD — Meeting scheduled December 8–9, 2026.",
+        "summary": "Upcoming FOMC meeting — decision on December 9, 2026.", "key_quote": "TBD",
         "gold_impact": "pending", "gold_reaction_pct": None,
         "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
@@ -570,15 +550,17 @@ def sentiment():
 
 @app.route("/api/refresh")
 def refresh():
-    count = auto_update_pending(FOMC_MEETINGS)
-    _populate_gold_prices(FOMC_MEETINGS)
+    completed = refresh_all_completed(FOMC_MEETINGS)
+    pending   = auto_update_pending(FOMC_MEETINGS)
     return jsonify({
-        "updated": count,
-        "message": f"Updated {count} meeting(s) from Fed website and FRED data.",
+        "refreshed": completed,
+        "pending_updated": pending,
+        "message": f"Re-fetched {completed} completed meeting(s); updated {pending} pending meeting(s) from FRED + federalreserve.gov.",
     })
 
 
 if __name__ == "__main__":
-    # Auto-fetch any PENDING meetings that have already passed
+    # use_reloader=False keeps background threads alive in the same process as the Flask server.
     threading.Thread(target=_background_refresh, daemon=True).start()
-    app.run(debug=True, port=5000)
+    threading.Thread(target=_periodic_refresh, daemon=True).start()
+    app.run(debug=True, use_reloader=False, port=5000)
