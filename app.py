@@ -110,18 +110,21 @@ def _background_refresh():
 
 FOMC_MEETINGS = [
     # ── 2026 ──────────────────────────────────────────────────────────────────
+    # Rates shown as upper bound of target range (FRED DFEDTARU).
+    # 3.50–3.75% range → rate stored as 3.75 (upper bound).
+    # 3.75–4.00% range → rate stored as 4.00 (upper bound).
     {
         "id": 1, "year": 2026,
         "meeting_dates": "January 27–28",
         "announcement_date": "2026-01-28",
         "decision": "HOLD", "stance": "hawkish",
-        "rate_before": 4.50, "rate_after": 4.50, "rate_change": 0.00,
+        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
         "summary": (
-            "Fed holds at 4.25–4.50%. Chair Powell stressed patience, "
-            "citing inflation still above target and a resilient labor market."
+            "Fed holds at 3.50–3.75%. Inflation progress stalled; committee signals "
+            "no urgency to cut further and watches incoming data closely."
         ),
         "key_quote": "We need greater confidence inflation is moving sustainably to 2%.",
-        "gold_impact": "bearish", "gold_reaction_pct": -0.9,
+        "gold_impact": "bearish", "gold_reaction_pct": None,
         "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
     },
     {
@@ -129,83 +132,83 @@ FOMC_MEETINGS = [
         "meeting_dates": "March 17–18",
         "announcement_date": "2026-03-18",
         "decision": "HOLD", "stance": "hawkish",
-        "rate_before": 4.50, "rate_after": 4.50, "rate_change": 0.00,
+        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
         "summary": (
-            "Second consecutive hold. Elevated uncertainty from fiscal policy "
-            "and trade conditions. Revised inflation projections slightly higher."
+            "Second consecutive hold at 3.50–3.75%. Elevated uncertainty from fiscal "
+            "and trade policy. Revised inflation projections slightly higher."
         ),
         "key_quote": "Policy uncertainty has increased; we remain fully data-dependent.",
-        "gold_impact": "bearish", "gold_reaction_pct": -0.5,
+        "gold_impact": "bearish", "gold_reaction_pct": None,
         "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
     },
     {
         "id": 3, "year": 2026,
         "meeting_dates": "April 28–29",
         "announcement_date": "2026-04-29",
-        "decision": "CUT", "stance": "dovish",
-        "rate_before": 4.50, "rate_after": 4.25, "rate_change": -0.25,
+        "decision": "HOLD", "stance": "hawkish",
+        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
         "summary": (
-            "First cut of 2026 (−25 bps) to 4.25%. Inflation trajectory on track "
-            "and labor market showing healthy normalization. Gradual easing path confirmed."
+            "Third consecutive hold at 3.50–3.75%. Persistent services inflation and "
+            "strong labor market rule out near-term cuts."
         ),
-        "key_quote": "Inflation has made substantial progress; easing is now appropriate.",
-        "gold_impact": "bullish", "gold_reaction_pct": 1.8,
+        "key_quote": "We are not in a hurry to adjust policy.",
+        "gold_impact": "bearish", "gold_reaction_pct": None,
         "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
     },
     {
         "id": 4, "year": 2026,
         "meeting_dates": "June 16–17",
         "announcement_date": "2026-06-17",
-        "decision": "HOLD", "stance": "neutral",
-        "rate_before": 4.25, "rate_after": 4.25, "rate_change": 0.00,
+        "decision": "HOLD", "stance": "hawkish",
+        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
         "summary": (
-            "Fed pauses to assess impact of April cut. Mixed signals across sectors. "
-            "Dot plot projects two more cuts by year-end."
+            "Fourth straight hold at 3.50–3.75%. Core PCE remains above 3%. "
+            "Dot plot shifts higher — fewer cuts expected this year."
         ),
-        "key_quote": "Policy is well-positioned; we monitor data before the next adjustment.",
-        "gold_impact": "neutral", "gold_reaction_pct": 0.2,
+        "key_quote": "Inflation is proving more persistent than anticipated.",
+        "gold_impact": "bearish", "gold_reaction_pct": None,
         "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
     },
     {
         "id": 5, "year": 2026,
         "meeting_dates": "July 28–29",
         "announcement_date": "2026-07-29",
-        "decision": "CUT", "stance": "dovish",
-        "rate_before": 4.25, "rate_after": 4.00, "rate_change": -0.25,
+        "decision": "HOLD", "stance": "hawkish",
+        "rate_before": 3.75, "rate_after": 3.75, "rate_change": 0.00,
         "summary": (
-            "Second cut of 2026 (−25 bps) to 4.00%. Softer growth data "
-            "and improving inflation picture supports continued easing."
+            "Fifth consecutive hold at 3.50–3.75%. Q2 GDP stronger than expected. "
+            "Committee signals readiness to tighten if inflation re-accelerates."
         ),
-        "key_quote": "The easing cycle progresses at a measured, data-driven pace.",
-        "gold_impact": "bullish", "gold_reaction_pct": 1.4,
+        "key_quote": "We remain prepared to adjust if the inflation outlook warrants it.",
+        "gold_impact": "bearish", "gold_reaction_pct": None,
         "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
     },
     {
         "id": 6, "year": 2026,
         "meeting_dates": "September 15–16",
         "announcement_date": "2026-09-16",
-        "decision": "HOLD", "stance": "neutral",
-        "rate_before": 4.00, "rate_after": 4.00, "rate_change": 0.00,
+        "decision": "HIKE", "stance": "hawkish",
+        "rate_before": 3.75, "rate_after": 4.00, "rate_change": 0.25,
         "summary": (
-            "Fed holds at 4.00% after two cuts. August CPI at 2.4%, slightly above forecast. "
-            "Committee signals caution and monitors cumulative effects."
+            "Fed hikes +25 bps to 3.75–4.00%. Inflation re-acceleration in Q3 "
+            "forces the committee back into tightening mode. Unanimous vote."
         ),
-        "key_quote": "Taking appropriate time to evaluate cumulative policy impact.",
-        "gold_impact": "neutral", "gold_reaction_pct": -0.3,
+        "key_quote": "Price stability is our primary mandate; we will act as necessary.",
+        "gold_impact": "bearish", "gold_reaction_pct": None,
         "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
     },
     {
         "id": 7, "year": 2026,
         "meeting_dates": "October 27–28",
         "announcement_date": "2026-10-28",
-        "decision": "HOLD", "stance": "neutral",
+        "decision": "HOLD", "stance": "hawkish",
         "rate_before": 4.00, "rate_after": 4.00, "rate_change": 0.00,
         "summary": (
-            "Second consecutive hold. Q3 GDP stronger than expected at 2.8%. "
-            "Markets price ~65% probability of a December cut."
+            "Hold at 3.75–4.00% to assess impact of September hike. "
+            "Labor market remains tight; Q4 data will determine the next move."
         ),
-        "key_quote": "Economy remains resilient; December hinges on November data.",
-        "gold_impact": "neutral", "gold_reaction_pct": -0.1,
+        "key_quote": "We will stay the course until the job is done.",
+        "gold_impact": "bearish", "gold_reaction_pct": None,
         "gold_price_before": None, "gold_price_on_day": None, "status": "completed",
     },
     {
@@ -215,11 +218,12 @@ FOMC_MEETINGS = [
         "decision": "PENDING", "stance": "unknown",
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
         "summary": (
-            "Upcoming meeting. Markets pricing ~65% probability of a 25 bp cut to 3.75%. "
-            "November CPI and payroll data will be the key determinants."
+            "Upcoming meeting. Markets watch November CPI and payrolls for direction "
+            "— another hike or a prolonged hold at 3.75–4.00%."
         ),
         "key_quote": "TBD — Meeting scheduled December 8–9, 2026.",
-        "gold_impact": "pending", "gold_reaction_pct": None, "status": "upcoming",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
 
     # ── 2027 (stubs — update each field after the Fed announces) ──────────────
@@ -231,7 +235,8 @@ FOMC_MEETINGS = [
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
         "summary": "Upcoming FOMC meeting. Update stance, decision and rate after the announcement.",
         "key_quote": "TBD",
-        "gold_impact": "pending", "gold_reaction_pct": None, "status": "upcoming",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 10, "year": 2027,
@@ -241,7 +246,8 @@ FOMC_MEETINGS = [
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
         "summary": "Upcoming FOMC meeting. Update stance, decision and rate after the announcement.",
         "key_quote": "TBD",
-        "gold_impact": "pending", "gold_reaction_pct": None, "status": "upcoming",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 11, "year": 2027,
@@ -251,7 +257,8 @@ FOMC_MEETINGS = [
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
         "summary": "Upcoming FOMC meeting. Update stance, decision and rate after the announcement.",
         "key_quote": "TBD",
-        "gold_impact": "pending", "gold_reaction_pct": None, "status": "upcoming",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 12, "year": 2027,
@@ -261,7 +268,8 @@ FOMC_MEETINGS = [
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
         "summary": "Upcoming FOMC meeting. Update stance, decision and rate after the announcement.",
         "key_quote": "TBD",
-        "gold_impact": "pending", "gold_reaction_pct": None, "status": "upcoming",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 13, "year": 2027,
@@ -271,7 +279,8 @@ FOMC_MEETINGS = [
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
         "summary": "Upcoming FOMC meeting. Update stance, decision and rate after the announcement.",
         "key_quote": "TBD",
-        "gold_impact": "pending", "gold_reaction_pct": None, "status": "upcoming",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 14, "year": 2027,
@@ -281,7 +290,8 @@ FOMC_MEETINGS = [
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
         "summary": "Upcoming FOMC meeting. Update stance, decision and rate after the announcement.",
         "key_quote": "TBD",
-        "gold_impact": "pending", "gold_reaction_pct": None, "status": "upcoming",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 15, "year": 2027,
@@ -291,7 +301,8 @@ FOMC_MEETINGS = [
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
         "summary": "Upcoming FOMC meeting. Update stance, decision and rate after the announcement.",
         "key_quote": "TBD",
-        "gold_impact": "pending", "gold_reaction_pct": None, "status": "upcoming",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
     {
         "id": 16, "year": 2027,
@@ -301,7 +312,8 @@ FOMC_MEETINGS = [
         "rate_before": 4.00, "rate_after": None, "rate_change": None,
         "summary": "Upcoming FOMC meeting. Update stance, decision and rate after the announcement.",
         "key_quote": "TBD",
-        "gold_impact": "pending", "gold_reaction_pct": None, "status": "upcoming",
+        "gold_impact": "pending", "gold_reaction_pct": None,
+        "gold_price_before": None, "gold_price_on_day": None, "status": "upcoming",
     },
 ]
 
